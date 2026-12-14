@@ -8,8 +8,16 @@
 
 ### Fixed
 
+- Git worktrees and submodules use their own repository's `origin`. Before, a worktree or
+  submodule inside another repository picked up that outer repository's `origin`, and with it
+  the wrong account; one outside any repository fell back to the default directory.
 - The hint at the top of the settings page wraps onto two lines instead of being cut off
   and adding a horizontal scrollbar.
+
+### Changed
+
+- The description says which terminals are covered (local ones, not WSL or remote) and
+  states the license; the changelog no longer claims untested platforms.
 
 ## [1.0.0] - 2026-12-14
 
@@ -18,8 +26,8 @@
 - Map text in a repository's `origin` URL to a Claude Code config directory under
   **Settings | Tools | Agent Profile per Repo**; the first matching row wins.
 - Optional default directory for repositories no row matches.
-- `CLAUDE_CONFIG_DIR` is set on every local terminal session, JetBrains Air agent sessions included,
-  on Windows, macOS and Linux. An already-set variable is left alone.
+- `CLAUDE_CONFIG_DIR` is set on every local terminal session, JetBrains Air agent sessions included.
+  An already-set variable is left alone. Tested on Windows; macOS and Linux are untested.
 
 [Unreleased]: https://github.com/RomanKushyk/agent-profile-per-repo/compare/v1.0.1...HEAD
 [1.0.1]: https://github.com/RomanKushyk/agent-profile-per-repo/compare/v1.0.0...v1.0.1

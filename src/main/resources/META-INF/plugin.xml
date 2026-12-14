@@ -5,8 +5,9 @@
 
     <description><![CDATA[
         Picks the right coding-agent account and profile for each Git repository. It sets
-        <code>CLAUDE_CONFIG_DIR</code> so Claude Code starts on the right account in every IDE
+        <code>CLAUDE_CONFIG_DIR</code> so Claude Code starts on the right account in every local IDE
         terminal &mdash; the terminal agent button, JetBrains Air agent sessions, or a shell prompt.
+        WSL and remote terminals are left alone.
         <p>
         Map text in the repository's <code>origin</code> URL to a config directory under
         <b>Settings | Tools | Agent Profile per Repo</b>, for example
@@ -15,6 +16,7 @@
         row wins; an optional default covers every other repository. An already-set
         <code>CLAUDE_CONFIG_DIR</code> is left alone.
         <p>
+        Licensed by Roman Kushyk under the Apache License 2.0; JetBrains is not a party to this license.
         Not affiliated with or endorsed by Anthropic. Claude and Claude Code are trademarks of Anthropic, PBC.
     ]]></description>
 

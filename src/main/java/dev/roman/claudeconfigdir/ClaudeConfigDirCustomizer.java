@@ -8,8 +8,6 @@ import org.jetbrains.plugins.terminal.startup.MutableShellExecOptions;
 import org.jetbrains.plugins.terminal.startup.ShellExecOptionsCustomizer;
 
 import java.io.IOException;
-import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
 import java.nio.file.Path;
 
 /**
@@ -44,32 +42,12 @@ public final class ClaudeConfigDirCustomizer implements ShellExecOptionsCustomiz
         }
     }
 
-    /** Reads origin out of .git/config rather than spawning git on every terminal. */
     private static String originUrl(Path startDirectory) {
-        Path config = gitConfig(startDirectory);
-        if (config == null) return null;
         try {
-            boolean inOrigin = false;
-            for (String raw : Files.readAllLines(config, StandardCharsets.UTF_8)) {
-                String line = raw.trim();
-                if (line.startsWith("[")) {
-                    inOrigin = line.startsWith("[remote \"origin\"]");
-                } else if (inOrigin && line.startsWith("url")) {
-                    int eq = line.indexOf('=');
-                    if (eq > 0) return line.substring(eq + 1).trim();
-                }
-            }
+            return GitOrigin.originUrl(startDirectory);
         } catch (IOException e) {
-            LOG.debug("Cannot read " + config, e);
+            LOG.debug("Cannot read the git config for " + startDirectory, e);
+            return null;
         }
-        return null;
-    }
-
-    private static Path gitConfig(Path startDirectory) {
-        for (Path dir = startDirectory.toAbsolutePath(); dir != null; dir = dir.getParent()) {
-            Path config = dir.resolve(".git").resolve("config");
-            if (Files.isRegularFile(config)) return config;
-        }
-        return null;
     }
 }

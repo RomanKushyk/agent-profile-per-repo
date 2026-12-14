@@ -45,6 +45,20 @@ The settings are IDE-wide and stored in `claudeConfigDir.xml` in the IDE's optio
 
 ![Settings | Tools | Agent Profile per Repo with two rows and a default directory](docs/images/settings.png)
 
+## Accounts
+
+This automates the setup Claude Code documents for staying signed in to several accounts,
+such as work and personal ones: one configuration directory per account, chosen through
+`CLAUDE_CONFIG_DIR` ([Authentication](https://code.claude.com/docs/en/authentication)).
+The plugin only picks the directory; signing in happens in Claude Code itself, and the plugin
+never reads or stores credentials.
+
+- Each directory should hold your own account. Claude accounts are personal and not to be shared.
+- A Claude Console sign-in without an API key is stored outside the configuration directory,
+  so separate directories do not keep two such sign-ins apart.
+- On a work machine, choose the default directory with care: it applies to every repository
+  no row matches.
+
 ## Build
 
 ```
@@ -83,8 +97,11 @@ later versions go through the workflow. Release notes come from `CHANGELOG.md`.
 
 ## License
 
-[Apache License 2.0](LICENSE). Not affiliated with or endorsed by Anthropic; Claude and
-Claude Code are trademarks of Anthropic, PBC.
+Copyright 2026 Roman Kushyk. Licensed under the [Apache License 2.0](LICENSE); JetBrains is not
+a party to this license.
+
+Not affiliated with or endorsed by Anthropic; Claude and Claude Code are trademarks of
+Anthropic, PBC.
 
 ## Maintenance
 
