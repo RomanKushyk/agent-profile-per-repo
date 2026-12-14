@@ -1,0 +1,34 @@
+<idea-plugin>
+    <id>dev.roman.agent-profile-per-repo</id>
+    <name>Agent Profile per Repo</name>
+    <vendor url="https://github.com/RomanKushyk/agent-profile-per-repo">Roman Kushyk</vendor>
+
+    <description><![CDATA[
+        Picks the right coding-agent account and profile for each Git repository. It sets
+        <code>CLAUDE_CONFIG_DIR</code> so Claude Code starts on the right account in every IDE
+        terminal &mdash; the terminal agent button, JetBrains Air agent sessions, or a shell prompt.
+        <p>
+        Map text in the repository's <code>origin</code> URL to a config directory under
+        <b>Settings | Tools | Agent Profile per Repo</b>, for example
+        <code>git@github-work</code> &rarr; <code>~/.claude-work</code> and
+        <code>git@github-oss</code> &rarr; <code>~/.claude-oss</code>. The first matching
+        row wins; an optional default covers every other repository. An already-set
+        <code>CLAUDE_CONFIG_DIR</code> is left alone.
+        <p>
+        Not affiliated with or endorsed by Anthropic. Claude and Claude Code are trademarks of Anthropic, PBC.
+    ]]></description>
+
+    <depends>com.intellij.modules.platform</depends>
+    <depends>org.jetbrains.plugins.terminal</depends>
+
+    <extensions defaultExtensionNs="com.intellij">
+        <applicationConfigurable parentId="tools"
+                                 id="dev.roman.agent-profile-per-repo"
+                                 displayName="Agent Profile per Repo"
+                                 instance="dev.roman.claudeconfigdir.ClaudeConfigDirConfigurable"/>
+    </extensions>
+
+    <extensions defaultExtensionNs="org.jetbrains.plugins.terminal">
+        <shellExecOptionsCustomizer implementation="dev.roman.claudeconfigdir.ClaudeConfigDirCustomizer"/>
+    </extensions>
+</idea-plugin>

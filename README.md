@@ -1,0 +1,97 @@
+# Agent Profile per Repo
+
+A JetBrains IDE plugin that sets `CLAUDE_CONFIG_DIR` on every local terminal session
+from the repository's `origin` remote, so Claude Code starts on the right account whichever
+launcher opened it.
+
+## Why
+
+`CLAUDE_CONFIG_DIR` carries the logged-in account and must be set before `claude.exe` starts,
+so it cannot come from `settings.json`. A shell alias or profile function handles sessions
+started from a prompt, but the IDE's terminal agent button runs the binary directly, with no
+profile loaded — it lands on the default `~/.claude`, which may hold the wrong account. This plugin
+fills that gap through the terminal's `ShellExecOptionsCustomizer` extension point, which every
+local terminal process passes through, JetBrains Air agent sessions included (Air starts
+`claude` inside the terminal via `air-session`). The exception is a project where some
+plugin registers a `shellExecOptionsCustomizerDisabler`, which switches all customizers off; none
+does so in WebStorm 2026.3.
+
+Not covered: the ACP **Claude Agent** in the AI Assistant / Air chat. It is spawned through
+`npx` outside the terminal, and the ACP plugin offers no extension point for its environment.
+
+An already-set `CLAUDE_CONFIG_DIR` is left alone. Only local sessions are touched; a WSL or
+remote terminal has its own home directory, so the configured paths would not apply there.
+
+## The mapping
+
+Configure it under **Settings | Tools | Agent Profile per Repo**. Nothing is set until you add rows.
+
+| Remote URL contains   | Config directory      |
+|-----------------------|-----------------------|
+| `git@github-work`     | `~/.claude-work`      |
+| `git@github-oss`      | `~/.claude-oss`       |
+
+- The `url` of the repository's `origin` remote (read from `.git/config`) is compared with each
+  row top to bottom; the first row whose text occurs in the URL wins. Reorder rows with the
+  toolbar arrows.
+- **Default directory** applies when no row matches or the project is not a git repository.
+  Leave it empty to keep `CLAUDE_CONFIG_DIR` unset, so Claude Code uses `~/.claude`.
+- Paths must be absolute or start with `~`, which the plugin expands to your home directory
+  (Claude Code takes the variable as written and does not expand `~` itself).
+
+The settings are IDE-wide and stored in `claudeConfigDir.xml` in the IDE's options directory.
+
+## Build
+
+```
+./gradlew test buildPlugin verifyPlugin
+```
+
+The zip lands in `build/distributions/`. Install it with
+**Settings → Plugins → gear → Install Plugin from Disk**, then restart the IDE.
+
+The build downloads WebStorm `platformVersion` from `gradle.properties`, the lowest supported
+platform (`sinceBuild` 262), so compiling proves backwards compatibility. To build against an
+installed IDE instead, put `platformLocalPath=<IDE install dir>` in `~/.gradle/gradle.properties`.
+`verifyPlugin` runs the IntelliJ Plugin Verifier against the recommended IDEs, as the Marketplace
+requires for every upload. To skip those downloads locally, put
+`verifierLocalPath=<IDE install dir>` in `~/.gradle/gradle.properties`: it then verifies against
+that IDE and the compile platform, the two ends of the supported range. CI always checks the
+recommended set.
+
+## Release
+
+CI (`.github/workflows/build.yml`) builds, tests and verifies every push and pull request, and
+keeps a draft GitHub release for `main`. Publishing that release runs `release.yml`, which signs
+the plugin and uploads it to JetBrains Marketplace. It needs these repository secrets:
+
+| Secret                 | Value                                                                 |
+|------------------------|-----------------------------------------------------------------------|
+| `PUBLISH_TOKEN`        | Marketplace personal access token                                     |
+| `CERTIFICATE_CHAIN`    | Signing certificate chain (`chain.crt`), Base64-encoded               |
+| `PRIVATE_KEY`          | Signing private key (`private.pem`), Base64-encoded                   |
+| `PRIVATE_KEY_PASSWORD` | Password of the private key                                           |
+
+Generate the key and certificate as described in
+[Plugin Signing](https://plugins.jetbrains.com/docs/intellij/plugin-signing.html). The first
+version must be uploaded by hand on the Marketplace, where the license and source link are set;
+later versions go through the workflow. Release notes come from `CHANGELOG.md`.
+
+## License
+
+[Apache License 2.0](LICENSE). Not affiliated with or endorsed by Anthropic; Claude and
+Claude Code are trademarks of Anthropic, PBC.
+
+## Maintenance
+
+`untilBuild` is open-ended, so an IDE upgrade will not disable the plugin. `ShellExecOptionsCustomizer`
+is marked experimental (it replaces the now-deprecated `LocalTerminalCustomizer`): if JetBrains
+changes it, the plugin stops compiling or silently stops setting the variable, and Claude Code
+goes back to starting signed out — nothing worse.
+
+## Verify
+
+Open a terminal in a project and run `echo $CLAUDE_CONFIG_DIR` (`$env:CLAUDE_CONFIG_DIR` in
+PowerShell). The IDE log
+(`Help → Show Log in Explorer/Finder`) also records each launch:
+`LocalTerminalDirectRunner - Started ... diff_envs={CLAUDE_CONFIG_DIR=...}`.
