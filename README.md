@@ -4,6 +4,8 @@ A JetBrains IDE plugin that sets `CLAUDE_CONFIG_DIR` on every local terminal ses
 from the repository's `origin` remote, so Claude Code starts on the right account whichever
 launcher opened it.
 
+![Demo: the plugin's settings page maps git@github-work to ~/.claude-work, and a terminal in a repository with that origin gets CLAUDE_CONFIG_DIR set accordingly](docs/images/demo.gif)
+
 ## Why
 
 `CLAUDE_CONFIG_DIR` carries the logged-in account and must be set before `claude.exe` starts,
@@ -40,6 +42,8 @@ Configure it under **Settings | Tools | Agent Profile per Repo**. Nothing is set
   (Claude Code takes the variable as written and does not expand `~` itself).
 
 The settings are IDE-wide and stored in `claudeConfigDir.xml` in the IDE's options directory.
+
+![Settings | Tools | Agent Profile per Repo with two rows and a default directory](docs/images/settings.png)
 
 ## Build
 
@@ -95,3 +99,5 @@ Open a terminal in a project and run `echo $CLAUDE_CONFIG_DIR` (`$env:CLAUDE_CON
 PowerShell). The IDE log
 (`Help → Show Log in Explorer/Finder`) also records each launch:
 `LocalTerminalDirectRunner - Started ... diff_envs={CLAUDE_CONFIG_DIR=...}`.
+
+![A terminal in a repository whose origin is git@github-work:acme/billing-api.git prints C:\Users\dev\.claude-work for CLAUDE_CONFIG_DIR](docs/images/terminal.png)
