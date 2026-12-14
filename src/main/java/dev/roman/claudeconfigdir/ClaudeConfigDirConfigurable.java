@@ -45,8 +45,9 @@ public final class ClaudeConfigDirConfigurable implements Configurable {
                 .createPanel();
         defaultDirField = new JBTextField();
         defaultDirField.getEmptyText().setText("Leave CLAUDE_CONFIG_DIR unset");
-        JBLabel hint = new JBLabel("Sets CLAUDE_CONFIG_DIR on local terminals from the repository's origin URL. "
-                + "The first row whose text occurs in the URL wins, e.g. git@github-work → ~/.claude-work.");
+        // Two short lines: a single long line widens the page past the Settings dialog.
+        JBLabel hint = new JBLabel("<html>Sets CLAUDE_CONFIG_DIR on local terminals from the repository's origin URL.<br>"
+                + "The first row whose text occurs in the URL wins, e.g. git@github-work → ~/.claude-work.</html>");
         hint.setComponentStyle(UIUtil.ComponentStyle.SMALL);
         hint.setFontColor(UIUtil.FontColor.BRIGHTER);
         return FormBuilder.createFormBuilder()

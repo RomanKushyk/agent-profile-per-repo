@@ -4,6 +4,13 @@
 
 ## [Unreleased]
 
+## [1.0.1] - 2026-12-14
+
+### Fixed
+
+- The hint at the top of the settings page wraps onto two lines instead of being cut off
+  and adding a horizontal scrollbar.
+
 ## [1.0.0] - 2026-12-14
 
 ### Added
@@ -14,5 +21,6 @@
 - `CLAUDE_CONFIG_DIR` is set on every local terminal session, JetBrains Air agent sessions included,
   on Windows, macOS and Linux. An already-set variable is left alone.
 
-[Unreleased]: https://github.com/RomanKushyk/agent-profile-per-repo/compare/v1.0.0...HEAD
+[Unreleased]: https://github.com/RomanKushyk/agent-profile-per-repo/compare/v1.0.1...HEAD
+[1.0.1]: https://github.com/RomanKushyk/agent-profile-per-repo/compare/v1.0.0...v1.0.1
 [1.0.0]: https://github.com/RomanKushyk/agent-profile-per-repo/commits/v1.0.0
