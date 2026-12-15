@@ -12,7 +12,8 @@
         Map text in the repository's <code>origin</code> URL to a config directory under
         <b>Settings | Tools | Agent Profile per Repo</b>, for example
         <code>git@github-work</code> &rarr; <code>~/.claude-work</code> and
-        <code>git@github-oss</code> &rarr; <code>~/.claude-oss</code>. The first matching
+        <code>git@github-oss</code> &rarr; <code>~/.claude-oss</code>, or match one repository by
+        its exact name, such as <code>acme/billing-api</code>. The first matching
         row wins; an optional default covers every other repository. An already-set
         <code>CLAUDE_CONFIG_DIR</code> is left alone.
         <p>

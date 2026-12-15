@@ -4,6 +4,13 @@
 
 ## [Unreleased]
 
+### Added
+
+- Rows can match the exact repository name instead of text in the `origin` URL: choose
+  **Repo name is** in the new **Match** column and enter `billing-api` or `acme/billing-api`.
+  Unlike URL text, `billing-api` does not also match `billing-api-v2`. Existing rows keep
+  matching as before.
+
 ## [1.0.1] - 2026-12-14
 
 ### Fixed

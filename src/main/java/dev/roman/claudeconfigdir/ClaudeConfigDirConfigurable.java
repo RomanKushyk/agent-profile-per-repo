@@ -2,16 +2,21 @@ package dev.roman.claudeconfigdir;
 
 import com.intellij.openapi.options.Configurable;
 import com.intellij.openapi.options.ConfigurationException;
+import com.intellij.openapi.ui.ComboBoxTableRenderer;
 import com.intellij.ui.ToolbarDecorator;
 import com.intellij.ui.components.JBLabel;
 import com.intellij.ui.components.JBTextField;
 import com.intellij.ui.table.TableView;
 import com.intellij.util.ui.ColumnInfo;
 import com.intellij.util.ui.FormBuilder;
+import com.intellij.util.ui.JBUI;
 import com.intellij.util.ui.ListTableModel;
 import com.intellij.util.ui.UIUtil;
 
 import javax.swing.JComponent;
+import javax.swing.JTable;
+import javax.swing.table.TableCellEditor;
+import javax.swing.table.TableCellRenderer;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.BiConsumer;
@@ -30,7 +35,8 @@ public final class ClaudeConfigDirConfigurable implements Configurable {
     @Override
     public JComponent createComponent() {
         model = new ListTableModel<>(
-                column("Remote URL contains", m -> m.pattern, (m, v) -> m.pattern = v),
+                kindColumn(),
+                column("Pattern", m -> m.pattern, (m, v) -> m.pattern = v),
                 column("Config directory", m -> m.configDir, (m, v) -> m.configDir = v));
         TableView<Mapping> table = new TableView<>(model);
         table.getEmptyText().setText("No mappings");
@@ -40,14 +46,14 @@ public final class ClaudeConfigDirConfigurable implements Configurable {
                     model.addRow(new Mapping());
                     int row = model.getRowCount() - 1;
                     table.getSelectionModel().setSelectionInterval(row, row);
-                    table.editCellAt(row, 0);
+                    table.editCellAt(row, 1);
                 })
                 .createPanel();
         defaultDirField = new JBTextField();
         defaultDirField.getEmptyText().setText("Leave CLAUDE_CONFIG_DIR unset");
         // Two short lines: a single long line widens the page past the Settings dialog.
         JBLabel hint = new JBLabel("<html>Sets CLAUDE_CONFIG_DIR on local terminals from the repository's origin URL.<br>"
-                + "The first row whose text occurs in the URL wins, e.g. git@github-work → ~/.claude-work.</html>");
+                + "The first matching row wins: URL contains git@github-work, or Repo name is acme/billing-api.</html>");
         hint.setComponentStyle(UIUtil.ComponentStyle.SMALL);
         hint.setFontColor(UIUtil.FontColor.BRIGHTER);
         return FormBuilder.createFormBuilder()
@@ -69,7 +75,7 @@ public final class ClaudeConfigDirConfigurable implements Configurable {
         String home = System.getProperty("user.home");
         for (Mapping mapping : model.getItems()) {
             if (mapping.pattern.isBlank()) {
-                throw new ConfigurationException("Every row needs text to look for in the remote URL.");
+                throw new ConfigurationException("Every row needs a pattern to match.");
             }
             if (ConfigDirResolver.expand(mapping.configDir, home) == null) {
                 throw new ConfigurationException("\"" + mapping.pattern
@@ -102,6 +108,53 @@ public final class ClaudeConfigDirConfigurable implements Configurable {
         List<Mapping> result = new ArrayList<>();
         for (Mapping mapping : mappings) result.add(mapping.copy());
         return result;
+    }
+
+    private static ColumnInfo<Mapping, Mapping.Kind> kindColumn() {
+        return new ColumnInfo<>("Match") {
+            private final TableCellRenderer renderer = kindCombo();
+
+            @Override
+            public Mapping.Kind valueOf(Mapping mapping) {
+                return mapping.kind;
+            }
+
+            @Override
+            public boolean isCellEditable(Mapping mapping) {
+                return true;
+            }
+
+            @Override
+            public void setValue(Mapping mapping, Mapping.Kind value) {
+                if (value != null) mapping.kind = value;
+            }
+
+            @Override
+            public TableCellRenderer getRenderer(Mapping mapping) {
+                return renderer;
+            }
+
+            @Override
+            public TableCellEditor getEditor(Mapping mapping) {
+                return kindCombo().withClickCount(1);
+            }
+
+            @Override
+            public int getWidth(JTable table) {
+                // Fixed to the longest label plus the dropdown arrow, so the text columns keep the room.
+                return table.getFontMetrics(table.getFont()).stringWidth(Mapping.Kind.REPO_NAME.label)
+                        + JBUI.scale(40);
+            }
+        };
+    }
+
+    private static ComboBoxTableRenderer<Mapping.Kind> kindCombo() {
+        return new ComboBoxTableRenderer<>(Mapping.Kind.values()) {
+            @Override
+            protected String getTextFor(Mapping.Kind value) {
+                return value.label;
+            }
+        };
     }
 
     private static ColumnInfo<Mapping, String> column(String name, Function<Mapping, String> getter,

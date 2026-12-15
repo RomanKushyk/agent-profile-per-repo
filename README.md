@@ -28,14 +28,20 @@ remote terminal has its own home directory, so the configured paths would not ap
 
 Configure it under **Settings | Tools | Agent Profile per Repo**. Nothing is set until you add rows.
 
-| Remote URL contains   | Config directory      |
-|-----------------------|-----------------------|
-| `git@github-work`     | `~/.claude-work`      |
-| `git@github-oss`      | `~/.claude-oss`       |
+| Match          | Pattern              | Config directory      |
+|----------------|----------------------|-----------------------|
+| Repo name is   | `acme/oss-toolkit`   | `~/.claude-oss`       |
+| URL contains   | `git@github-work`    | `~/.claude-work`      |
+| URL contains   | `git@github-oss`     | `~/.claude-oss`       |
 
 - The `url` of the repository's `origin` remote (read from `.git/config`) is compared with each
-  row top to bottom; the first row whose text occurs in the URL wins. Reorder rows with the
-  toolbar arrows.
+  row top to bottom; the first matching row wins. Reorder rows with the toolbar arrows.
+- **URL contains** matches when the pattern occurs anywhere in the URL.
+- **Repo name is** matches the repository path in the URL: the name alone (`billing-api`) or
+  with its owner (`acme/billing-api`, or a GitLab subgroup path such as `group/sub/billing-api`).
+  Whole names only, so `billing-api` does not match `billing-api-v2`; case and a trailing `.git`
+  are ignored. Above a URL row, it sends one repository to a different account, as in the first
+  row of the example.
 - **Default directory** applies when no row matches or the project is not a git repository.
   Leave it empty to keep `CLAUDE_CONFIG_DIR` unset, so Claude Code uses `~/.claude`.
 - Paths must be absolute or start with `~`, which the plugin expands to your home directory
@@ -43,7 +49,7 @@ Configure it under **Settings | Tools | Agent Profile per Repo**. Nothing is set
 
 The settings are IDE-wide and stored in `claudeConfigDir.xml` in the IDE's options directory.
 
-![Settings | Tools | Agent Profile per Repo with two rows and a default directory](docs/images/settings.png)
+![Settings | Tools | Agent Profile per Repo with a Repo name is row above two URL contains rows, and a default directory](docs/images/settings.png)
 
 ## Accounts
 
