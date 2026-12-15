@@ -4,6 +4,8 @@
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-15
+
 ### Added
 
 - Rows can match the exact repository name instead of text in the `origin` URL: choose
@@ -36,6 +38,7 @@
 - `CLAUDE_CONFIG_DIR` is set on every local terminal session, JetBrains Air agent sessions included.
   An already-set variable is left alone. Tested on Windows; macOS and Linux are untested.
 
-[Unreleased]: https://github.com/RomanKushyk/agent-profile-per-repo/compare/v1.0.1...HEAD
+[Unreleased]: https://github.com/RomanKushyk/agent-profile-per-repo/compare/v1.1.0...HEAD
+[1.1.0]: https://github.com/RomanKushyk/agent-profile-per-repo/compare/v1.0.1...v1.1.0
 [1.0.1]: https://github.com/RomanKushyk/agent-profile-per-repo/compare/v1.0.0...v1.0.1
 [1.0.0]: https://github.com/RomanKushyk/agent-profile-per-repo/commits/v1.0.0
