@@ -79,9 +79,29 @@ recommended set.
 
 ## Release
 
-CI (`.github/workflows/build.yml`) builds, tests and verifies every push and pull request, and
-keeps a draft GitHub release for `main`. Publishing that release runs `release.yml`, which signs
-the plugin and uploads it to JetBrains Marketplace. It needs these repository secrets:
+CI (`.github/workflows/build.yml`) builds, tests and verifies every push to `main` and every pull
+request. Releases are published by `.github/workflows/release.yml` when a version tag is pushed.
+
+While working, add entries under `## [Unreleased]` in `CHANGELOG.md`. To release version `X.Y.Z`:
+
+```
+# 1. set version = "X.Y.Z" in build.gradle.kts, then date the changelog section:
+./gradlew patchChangelog
+git commit -am "chore: release X.Y.Z"
+git push origin main
+# 2. tag the release commit; the push starts the release:
+git tag -a vX.Y.Z -m "Agent Profile per Repo X.Y.Z"
+git push origin vX.Y.Z
+```
+
+The release job publishes only if the tag matches `version`, the tagged commit is on `main`,
+`CHANGELOG.md` has notes for that version, and the tests and Plugin Verifier pass. It then signs
+the zip, uploads it to JetBrains Marketplace (which reviews each update before it goes live), and
+creates the GitHub release with that version's notes and the signed zip. The Marketplace's
+"What's new" comes from the same changelog section. To retry or release an existing tag, run the
+Release workflow from the Actions tab with the tag name.
+
+It needs these repository secrets:
 
 | Secret                 | Value                                                                 |
 |------------------------|-----------------------------------------------------------------------|
@@ -91,9 +111,8 @@ the plugin and uploads it to JetBrains Marketplace. It needs these repository se
 | `PRIVATE_KEY_PASSWORD` | Password of the private key                                           |
 
 Generate the key and certificate as described in
-[Plugin Signing](https://plugins.jetbrains.com/docs/intellij/plugin-signing.html). The first
-version must be uploaded by hand on the Marketplace, where the license and source link are set;
-later versions go through the workflow. Release notes come from `CHANGELOG.md`.
+[Plugin Signing](https://plugins.jetbrains.com/docs/intellij/plugin-signing.html). The
+certificate is valid for a year; renew it and update `CERTIFICATE_CHAIN` before it expires.
 
 ## License
 

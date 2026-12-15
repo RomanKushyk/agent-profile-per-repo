@@ -1,62 +1,87 @@
-# GitHub Actions Workflow created for handling the release process based on the draft release prepared with the Build workflow.
-# Running the publishPlugin task requires all the following secrets to be provided: PUBLISH_TOKEN, PRIVATE_KEY, PRIVATE_KEY_PASSWORD, CERTIFICATE_CHAIN.
-# See https://plugins.jetbrains.com/docs/intellij/plugin-signing.html for more information.
+# Publishes a release to JetBrains Marketplace and GitHub when an annotated tag vX.Y.Z is pushed.
+#
+# Release steps (see README "Release"):
+#   1. Set `version` in build.gradle.kts and run `./gradlew patchChangelog`, which turns
+#      [Unreleased] in CHANGELOG.md into a dated [X.Y.Z] section.
+#   2. Commit, push to main, then `git tag -a vX.Y.Z -m "..."` and `git push origin vX.Y.Z`.
+#
+# Before publishing, the job checks that the tag matches the project version, that the tagged
+# commit is on main, that CHANGELOG.md has notes for the version, and that tests and the Plugin
+# Verifier pass. "Run workflow" (workflow_dispatch) releases an existing tag, e.g. to retry.
+#
+# Secrets: PUBLISH_TOKEN, CERTIFICATE_CHAIN, PRIVATE_KEY, PRIVATE_KEY_PASSWORD
+# (https://plugins.jetbrains.com/docs/intellij/plugin-signing.html).
 
 name: Release
 on:
-  release:
-    types: [ prereleased, released ]
+  push:
+    tags: [ 'v*.*.*' ]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing tag to release, e.g. v1.0.1
+        required: true
+
+concurrency:
+  group: release-${{ inputs.tag || github.ref_name }}
+  cancel-in-progress: false
 
 jobs:
-
-  # Prepare and publish the plugin to JetBrains Marketplace repository
   release:
     name: Publish Plugin
     runs-on: ubuntu-latest
     permissions:
       contents: write
-      pull-requests: write
+    env:
+      TAG: ${{ inputs.tag || github.ref_name }}
     steps:
 
-      # Free GitHub Actions Environment Disk Space
+      # Free GitHub Actions Environment Disk Space (the Plugin Verifier downloads several IDEs)
       - name: Maximize Build Space
         uses: jlumbroso/free-disk-space@v2.0.0
         with:
           preinstalled-runtimes: false
           large-packages: false
 
-      # Check out the current repository
       - name: Fetch Sources
         uses: actions/checkout@v7
         with:
-          ref: ${{ github.event.release.tag_name }}
+          ref: ${{ env.TAG }}
+          fetch-depth: 0
 
-      # Set up the Java environment for the next steps
       - name: Setup Java
         uses: actions/setup-java@v6
         with:
           distribution: zulu
           java-version: 21
 
-      # Setup Gradle
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v6
         with:
           cache-read-only: true
 
-      # Update the Unreleased section with the current release note
-      - name: Patch Changelog
-        if: ${{ github.event.release.body != '' }}
-        env:
-          CHANGELOG: ${{ github.event.release.body }}
+      # Refuse to publish anything that isn't a released, documented commit on main.
+      - name: Check tag, branch and changelog
         run: |
-          RELEASE_NOTE="./build/tmp/release_note.txt"
-          mkdir -p "$(dirname "$RELEASE_NOTE")"
-          echo "$CHANGELOG" > $RELEASE_NOTE
+          VERSION=$(./gradlew properties --property version --quiet --console=plain | tail -n 1 | cut -f2- -d ' ')
+          if [ "$TAG" != "v$VERSION" ]; then
+            echo "::error::Tag $TAG does not match the project version $VERSION (expected v$VERSION)."; exit 1
+          fi
+          if ! git merge-base --is-ancestor "$TAG^{commit}" origin/main; then
+            echo "::error::Tag $TAG is not on main. Push the release commit to main before tagging."; exit 1
+          fi
+          mkdir -p build/tmp
+          if ! ./gradlew getChangelog --project-version="$VERSION" --no-header --no-links --quiet --console=plain \
+              --output-file=build/tmp/release_note.txt \
+              || ! grep -q '[^[:space:]]' build/tmp/release_note.txt; then
+            echo "::error::CHANGELOG.md has no notes for [$VERSION]. Run ./gradlew patchChangelog before tagging."; exit 1
+          fi
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
 
-          ./gradlew patchChangelog --release-note-file=$RELEASE_NOTE
+      - name: Test and verify
+        run: ./gradlew check verifyPlugin
 
-      # Publish the plugin to JetBrains Marketplace
+      # Signs the zip (signPlugin runs automatically) and uploads it to JetBrains Marketplace.
       - name: Publish Plugin
         env:
           PUBLISH_TOKEN: ${{ secrets.PUBLISH_TOKEN }}
@@ -65,36 +90,16 @@ jobs:
           PRIVATE_KEY_PASSWORD: ${{ secrets.PRIVATE_KEY_PASSWORD }}
         run: ./gradlew publishPlugin
 
-      # Upload an artifact as a release asset
-      - name: Upload Release Asset
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: gh release upload ${{ github.event.release.tag_name }} ./build/distributions/*
-
-      # Create a pull request
-      - name: Create Pull Request
-        if: ${{ github.event.release.body != '' }}
+      - name: Create GitHub Release
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          VERSION="${{ github.event.release.tag_name }}"
-          BRANCH="changelog-update-$VERSION"
-          LABEL="release changelog"
+          gh release create "$TAG" build/distributions/*-signed.zip \
+            --verify-tag --title "$TAG" --notes-file build/tmp/release_note.txt
 
-          git config user.email "action@github.com"
-          git config user.name "GitHub Action"
-
-          git checkout -b $BRANCH
-          git commit -am "Changelog update - $VERSION"
-          git push --set-upstream origin $BRANCH
-
-          gh label create "$LABEL" \
-            --description "Pull requests with release changelog update" \
-            --force \
-            || true
-
-          gh pr create \
-            --title "Changelog update - \`$VERSION\`" \
-            --body "Current pull request contains patched \`CHANGELOG.md\` file for the \`$VERSION\` version." \
-            --label "$LABEL" \
-            --head $BRANCH
+      - name: Collect Plugin Verifier Result
+        if: ${{ always() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: pluginVerifier-result
+          path: ${{ github.workspace }}/build/reports/pluginVerifier
