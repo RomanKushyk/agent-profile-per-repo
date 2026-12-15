@@ -108,7 +108,7 @@ It needs these repository secrets:
 | `PUBLISH_TOKEN`        | Marketplace personal access token                                     |
 | `CERTIFICATE_CHAIN`    | Signing certificate chain (`chain.crt`), Base64-encoded               |
 | `PRIVATE_KEY`          | Signing private key (`private.pem`), Base64-encoded                   |
-| `PRIVATE_KEY_PASSWORD` | Password of the private key                                           |
+| `PRIVATE_KEY_PASSWORD` | Password of the private key, with no trailing newline or `\r`         |
 
 Generate the key and certificate as described in
 [Plugin Signing](https://plugins.jetbrains.com/docs/intellij/plugin-signing.html). The
