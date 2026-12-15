@@ -3,7 +3,7 @@
 # - Run the 'check' task and upload test reports on failure.
 # - Run the 'verifyPlugin' task and upload Plugin Verifier reports.
 #
-# Releases are published by release.yml when a vX.Y.Z tag is pushed.
+# Releases are published by release.yml when a version bump is pushed to main.
 #
 # The workflow is triggered on pushes to the 'main' branch and on pull_request events.
 #

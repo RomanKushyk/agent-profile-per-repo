@@ -86,26 +86,25 @@ recommended set.
 ## Release
 
 CI (`.github/workflows/build.yml`) builds, tests and verifies every push to `main` and every pull
-request. Releases are published by `.github/workflows/release.yml` when a version tag is pushed.
+request. `.github/workflows/release.yml` releases when a version bump lands on `main`: a push
+whose `version` has no `vX.Y.Z` tag yet is a release, and every other push releases nothing.
 
 While working, add entries under `## [Unreleased]` in `CHANGELOG.md`. To release version `X.Y.Z`:
 
 ```
-# 1. set version = "X.Y.Z" in build.gradle.kts, then date the changelog section:
+# set version = "X.Y.Z" in build.gradle.kts, then date the changelog section:
 ./gradlew patchChangelog
 git commit -am "chore: release X.Y.Z"
-git push origin main
-# 2. tag the release commit; the push starts the release:
-git tag -a vX.Y.Z -m "Agent Profile per Repo X.Y.Z"
-git push origin vX.Y.Z
+git push origin main   # the push releases it
 ```
 
-The release job publishes only if the tag matches `version`, the tagged commit is on `main`,
-`CHANGELOG.md` has notes for that version, and the tests and Plugin Verifier pass. It then signs
-the zip, uploads it to JetBrains Marketplace (which reviews each update before it goes live), and
-creates the GitHub release with that version's notes and the signed zip. The Marketplace's
-"What's new" comes from the same changelog section. To retry or release an existing tag, run the
-Release workflow from the Actions tab with the tag name.
+The release job publishes only if `CHANGELOG.md` has notes for that version and the tests and
+Plugin Verifier pass. It then creates the annotated tag `vX.Y.Z` on the pushed commit, with the
+version's notes as its message, signs the zip, uploads it to JetBrains Marketplace (which reviews
+each update before it goes live), and creates the GitHub release with the same notes and the
+signed zip. The Marketplace's "What's new" comes from the same changelog section. If a release
+fails after its tag was pushed, the next push does not retry it: run the Release workflow from the
+Actions tab with the tag name.
 
 It needs these repository secrets:
 
