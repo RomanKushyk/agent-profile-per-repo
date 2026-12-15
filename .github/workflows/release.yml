@@ -136,7 +136,8 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           { echo "Agent Profile per Repo $VERSION"; echo; cat build/tmp/release_note.txt; } > build/tmp/tag_message.txt
-          git tag -a "$TAG" -F build/tmp/tag_message.txt
+          # whitespace, not the default strip: strip drops the notes' "### Added" headings as comments.
+          git tag -a "$TAG" --cleanup=whitespace -F build/tmp/tag_message.txt
           git push origin "refs/tags/$TAG"
 
       # Signs the zip (signPlugin runs automatically) and uploads it to JetBrains Marketplace.
