@@ -4,6 +4,8 @@
 
 ## [Unreleased]
 
+## [1.3.1] - 2026-12-28
+
 ### Fixed
 
 - Picking a directory from the list with the keyboard turns on **Apply** and keeps the focus in the
@@ -64,7 +66,8 @@
 - `CLAUDE_CONFIG_DIR` is set on every local terminal session, JetBrains Air agent sessions included.
   An already-set variable is left alone. Tested on Windows; macOS and Linux are untested.
 
-[Unreleased]: https://github.com/RomanKushyk/agent-profile-per-repo/compare/v1.3.0...HEAD
+[Unreleased]: https://github.com/RomanKushyk/agent-profile-per-repo/compare/v1.3.1...HEAD
+[1.3.1]: https://github.com/RomanKushyk/agent-profile-per-repo/compare/v1.3.0...v1.3.1
 [1.3.0]: https://github.com/RomanKushyk/agent-profile-per-repo/compare/v1.2.0...v1.3.0
 [1.2.0]: https://github.com/RomanKushyk/agent-profile-per-repo/compare/v1.1.0...v1.2.0
 [1.1.0]: https://github.com/RomanKushyk/agent-profile-per-repo/compare/v1.0.1...v1.1.0
