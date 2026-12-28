@@ -2,7 +2,11 @@ package dev.roman.claudeconfigdir;
 
 import com.intellij.openapi.options.Configurable;
 import com.intellij.openapi.options.ConfigurationException;
+import com.intellij.openapi.ui.ComboBox;
 import com.intellij.openapi.ui.ComboBoxTableRenderer;
+import com.intellij.openapi.util.SystemInfo;
+import com.intellij.ui.CollectionComboBoxModel;
+import com.intellij.ui.PopupMenuListenerAdapter;
 import com.intellij.ui.ToolbarDecorator;
 import com.intellij.ui.components.JBLabel;
 import com.intellij.ui.components.JBTextField;
@@ -15,17 +19,23 @@ import com.intellij.util.ui.UIUtil;
 
 import javax.swing.JComponent;
 import javax.swing.JTable;
+import javax.swing.event.PopupMenuEvent;
 import javax.swing.table.TableCellEditor;
 import javax.swing.table.TableCellRenderer;
 import java.util.ArrayList;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.function.BiConsumer;
 import java.util.function.Function;
 
 /** Settings | Tools | Agent Profile per Repo. */
 public final class ClaudeConfigDirConfigurable implements Configurable {
+    private static final String AIR_OFF = "Off";
+
     private ListTableModel<Mapping> model;
     private JBTextField defaultDirField;
+    private ComboBox<String> airAccountBox;
 
     @Override
     public String getDisplayName() {
@@ -51,6 +61,15 @@ public final class ClaudeConfigDirConfigurable implements Configurable {
                 .createPanel();
         defaultDirField = new JBTextField();
         defaultDirField.getEmptyText().setText("Leave CLAUDE_CONFIG_DIR unset");
+        airAccountBox = new ComboBox<>();
+        airAccountBox.setEnabled(SystemInfo.isWindows);
+        // The choices are the directories entered above, which may have changed since the last look.
+        airAccountBox.addPopupMenuListener(new PopupMenuListenerAdapter() {
+            @Override
+            public void popupMenuWillBecomeVisible(PopupMenuEvent e) {
+                fillAirAccounts(airAccount());
+            }
+        });
         // Two short lines: a single long line widens the page past the Settings dialog.
         JBLabel hint = new JBLabel("<html>Sets CLAUDE_CONFIG_DIR on local terminals from the repository's origin URL.<br>"
                 + "The first matching row wins: URL contains git@github-work, or Repo name is acme/billing-api.</html>");
@@ -60,6 +79,10 @@ public final class ClaudeConfigDirConfigurable implements Configurable {
                 .addComponent(hint)
                 .addComponentFillVertically(tablePanel, 0)
                 .addLabeledComponent("Default directory (no row matches):", defaultDirField)
+                .addLabeledComponent("Show this account's sessions in Air:", airAccountBox)
+                .addTooltip(SystemInfo.isWindows
+                        ? "Links this account's history into ~/.claude, where Air looks for it. One account only."
+                        : "Available on Windows only.")
                 .getPanel();
     }
 
@@ -67,7 +90,25 @@ public final class ClaudeConfigDirConfigurable implements Configurable {
     public boolean isModified() {
         ClaudeConfigDirSettings.State state = ClaudeConfigDirSettings.getInstance().getState();
         return !model.getItems().equals(state.mappings)
-                || !defaultDirField.getText().trim().equals(state.defaultDir);
+                || !defaultDirField.getText().trim().equals(state.defaultDir)
+                || !airAccount().equals(state.airAccountDir);
+    }
+
+    private String airAccount() {
+        String item = airAccountBox.getItem();
+        return item == null || item.equals(AIR_OFF) ? "" : item;
+    }
+
+    /** Off, every directory in use, and {@code selected} even if no row uses it any more. */
+    private void fillAirAccounts(String selected) {
+        Set<String> dirs = new LinkedHashSet<>();
+        for (Mapping mapping : model.getItems()) dirs.add(mapping.configDir);
+        dirs.add(defaultDirField.getText().trim());
+        dirs.add(selected);
+        dirs.remove("");
+        List<String> items = new ArrayList<>(dirs);
+        items.add(0, AIR_OFF);
+        airAccountBox.setModel(new CollectionComboBoxModel<>(items, selected.isEmpty() ? AIR_OFF : selected));
     }
 
     @Override
@@ -86,9 +127,13 @@ public final class ClaudeConfigDirConfigurable implements Configurable {
         if (!defaultDir.isEmpty() && ConfigDirResolver.expand(defaultDir, home) == null) {
             throw new ConfigurationException("The default directory must be absolute (or start with ~).");
         }
-        ClaudeConfigDirSettings.State state = ClaudeConfigDirSettings.getInstance().getState();
+        String airProblem = AirHistoryLinks.accountProblem(airAccount(), model.getItems(), defaultDir, home);
+        if (airProblem != null) throw new ConfigurationException(airProblem);
+        ClaudeConfigDirSettings settings = ClaudeConfigDirSettings.getInstance();
+        ClaudeConfigDirSettings.State state = settings.getState();
         state.mappings = copy(model.getItems());
         state.defaultDir = defaultDir;
+        settings.setAirAccountDir(airAccount());
     }
 
     @Override
@@ -96,12 +141,14 @@ public final class ClaudeConfigDirConfigurable implements Configurable {
         ClaudeConfigDirSettings.State state = ClaudeConfigDirSettings.getInstance().getState();
         model.setItems(copy(state.mappings));
         defaultDirField.setText(state.defaultDir);
+        fillAirAccounts(state.airAccountDir);
     }
 
     @Override
     public void disposeUIResources() {
         model = null;
         defaultDirField = null;
+        airAccountBox = null;
     }
 
     private static List<Mapping> copy(List<Mapping> mappings) {

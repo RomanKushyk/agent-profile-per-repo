@@ -4,6 +4,13 @@
 
 ## [Unreleased]
 
+### Added
+
+- **Show this account's sessions in Air** (Windows, off by default): Air shows the titles, history
+  and status of one account's Claude Code sessions, which it otherwise looks for only in
+  `~/.claude`. The plugin links that account's folders there and removes the links when the
+  setting is turned off.
+
 ## [1.1.0] - 2026-12-15
 
 ### Added

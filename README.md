@@ -21,6 +21,9 @@ does so in WebStorm 2026.3.
 Not covered: the ACP **Claude Agent** in the AI Assistant / Air chat. It is spawned through
 `npx` outside the terminal, and the ACP plugin offers no extension point for its environment.
 
+Air may list a session as "New Session" and leave out older ones when the session uses a directory
+other than `~/.claude`: see [Sessions in Air](#sessions-in-air).
+
 An already-set `CLAUDE_CONFIG_DIR` is left alone. Only local sessions are touched; a WSL or
 remote terminal has its own home directory, so the configured paths would not apply there.
 
@@ -50,6 +53,28 @@ Configure it under **Settings | Tools | Agent Profile per Repo**. Nothing is set
 The settings are IDE-wide and stored in `claudeConfigDir.xml` in the IDE's options directory.
 
 ![Settings | Tools | Agent Profile per Repo with a Repo name is row above two URL contains rows, and a default directory](docs/images/settings.png)
+
+## Sessions in Air
+
+Part of Air looks for Claude Code's history only in `~/.claude`, however `CLAUDE_CONFIG_DIR` was
+set (seen in WebStorm 2026.3.2). The sessions run on the right account and are saved in the mapped
+directory, but Air shows them without a title or history.
+
+On Windows, **Show this account's sessions in Air** works around that for one account. When a
+terminal or Air session starts on that account, the plugin links two folders into `~/.claude` as
+directory junctions: the account's `sessions`, and its `projects` folder for that project. It is off
+by default.
+
+- Only one account can be shown, because `sessions` is one folder for all projects. Sessions of
+  other accounts stay as they are without the setting.
+- It needs a default directory, and no row may use `~/.claude`. Do not run Claude Code on
+  `~/.claude` elsewhere while the setting is on: it would share the account's list of running sessions.
+- Renaming or deleting a session in Air changes the account's real history.
+- A project's first session shows up after the next launch, once its history folder exists.
+- A folder in `~/.claude` that has anything in it is never replaced; the sessions it would hide
+  stay hidden. Projects with a very long path or non-English letters in it are skipped too.
+- Turn the setting off before uninstalling the plugin. That removes the links and leaves the
+  history alone; uninstalling does not.
 
 ## Accounts
 

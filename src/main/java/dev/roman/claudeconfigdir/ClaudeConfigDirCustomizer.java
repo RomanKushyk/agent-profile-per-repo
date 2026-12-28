@@ -2,6 +2,7 @@ package dev.roman.claudeconfigdir;
 
 import com.intellij.openapi.diagnostic.Logger;
 import com.intellij.openapi.project.Project;
+import com.intellij.openapi.util.SystemInfo;
 import com.intellij.platform.eel.provider.EelNioBridgeServiceKt;
 import com.intellij.platform.eel.provider.LocalEelDescriptor;
 import org.jetbrains.plugins.terminal.startup.MutableShellExecOptions;
@@ -30,15 +31,26 @@ public final class ClaudeConfigDirCustomizer implements ShellExecOptionsCustomiz
                 return;
             }
             ClaudeConfigDirSettings.State settings = ClaudeConfigDirSettings.getInstance().getState();
+            Path workingDirectory = EelNioBridgeServiceKt.asNioPath(options.getWorkingDirectory());
             Path configDir = ConfigDirResolver.resolve(
-                    originUrl(EelNioBridgeServiceKt.asNioPath(options.getWorkingDirectory())),
+                    originUrl(workingDirectory),
                     settings.mappings, settings.defaultDir, System.getProperty("user.home"));
             if (configDir != null) {
                 options.setEnvironmentVariableToPath(ENV_NAME, configDir);
+                linkForAir(configDir, workingDirectory);
             }
         } catch (RuntimeException | LinkageError e) {
             // LinkageError: the terminal API is experimental and may change under a newer IDE.
             LOG.warn("Cannot resolve " + ENV_NAME + ", leaving it unset", e);
+        }
+    }
+
+    private static void linkForAir(Path configDir, Path workingDirectory) {
+        if (!SystemInfo.isWindows) return;
+        try {
+            ClaudeConfigDirSettings.getInstance().linkForAir(configDir, workingDirectory.toString());
+        } catch (IOException | RuntimeException e) {
+            LOG.warn("Cannot link " + configDir + " into ~/.claude for Air", e);
         }
     }
 
