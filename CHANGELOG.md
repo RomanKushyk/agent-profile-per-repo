@@ -4,6 +4,11 @@
 
 ## [Unreleased]
 
+### Fixed
+
+- Picking a directory from the list with the keyboard turns on **Apply** and keeps the focus in the
+  table. Before, **Apply** stayed greyed out, though **OK** did save the change.
+
 ## [1.3.0] - 2026-12-28
 
 ### Added

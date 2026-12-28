@@ -1,11 +1,14 @@
 package dev.roman.claudeconfigdir;
 
 import com.intellij.icons.AllIcons;
+import com.intellij.ide.DataManager;
 import com.intellij.openapi.options.Configurable;
 import com.intellij.openapi.options.ConfigurationException;
+import com.intellij.openapi.options.ex.Settings;
 import com.intellij.openapi.ui.ComboBox;
 import com.intellij.openapi.ui.ComboBoxTableRenderer;
 import com.intellij.openapi.util.SystemInfo;
+import com.intellij.openapi.wm.IdeFocusManager;
 import com.intellij.ui.CollectionComboBoxModel;
 import com.intellij.ui.ColoredTableCellRenderer;
 import com.intellij.ui.DocumentAdapter;
@@ -79,7 +82,8 @@ public final class ClaudeConfigDirConfigurable implements Configurable {
                     table.editCellAt(row, 1);
                 })
                 .createPanel();
-        defaultDirField = new DirectoryField(this::choices, "Not set (uses ~/.claude)", dir -> {});
+        defaultDirField = new DirectoryField(this::choices, "Not set (uses ~/.claude)",
+                dir -> updateApplyButton(defaultDirField));
         defaultDirNote = note("");
         defaultDirField.getDocument().addDocumentListener(new DocumentAdapter() {
             @Override
@@ -123,6 +127,12 @@ public final class ClaudeConfigDirConfigurable implements Configurable {
         defaultDirNote.setText(isNew(defaultDirField.getText().trim())
                 ? "New folder: Claude Code creates it on first launch."
                 : "Used when no exception matches.");
+    }
+
+    /** Settings looks for changes after key presses on the page, but one in a popup is not on the page. */
+    private static void updateApplyButton(JComponent component) {
+        Settings settings = Settings.KEY.getData(DataManager.getInstance().getDataContext(component));
+        if (settings != null) settings.revalidate();
     }
 
     private List<String> choices() {
@@ -326,6 +336,9 @@ public final class ClaudeConfigDirConfigurable implements Configurable {
                 table.stopEditing();
                 mapping.configDir = dir;
                 table.repaint();
+                // The editor that had the focus is gone; without this it lands in the Settings search field.
+                IdeFocusManager.getGlobalInstance().requestFocus(table, true);
+                updateApplyButton(table);
             });
             field.addActionListener(e -> stopCellEditing());
         }
