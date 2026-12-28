@@ -4,7 +4,7 @@ A JetBrains IDE plugin that sets `CLAUDE_CONFIG_DIR` on every local terminal ses
 from the repository's `origin` remote, so Claude Code starts on the right account whichever
 launcher opened it.
 
-![Demo: the plugin's settings page maps git@github-work to ~/.claude-work, and a terminal in a repository with that origin gets CLAUDE_CONFIG_DIR set accordingly](docs/images/demo.gif)
+![Demo: on the plugin's settings page, ~/.claude-work is picked from the list for git@github-work, and a new terminal in a repository with that origin gets CLAUDE_CONFIG_DIR set accordingly](docs/images/demo.gif)
 
 ## Why
 
