@@ -29,7 +29,8 @@ remote terminal has its own home directory, so the configured paths would not ap
 
 ## The mapping
 
-Configure it under **Settings | Tools | Agent Profile per Repo**. Nothing is set until you add rows.
+Configure it under **Settings | Tools | Agent Profile per Repo**: a default directory, and rows for the
+repositories that need another one. Nothing is set until you fill in either.
 
 | Match          | Pattern              | Config directory      |
 |----------------|----------------------|-----------------------|
@@ -47,12 +48,16 @@ Configure it under **Settings | Tools | Agent Profile per Repo**. Nothing is set
   row of the example.
 - **Default directory** applies when no row matches or the project is not a git repository.
   Leave it empty to keep `CLAUDE_CONFIG_DIR` unset, so Claude Code uses `~/.claude`.
+- **Choosing a directory:** the arrow in a directory field lists the `~/.claude*` directories Claude
+  Code has already used (those with a `.claude.json` in them; the plugin does not read the file) and
+  any others you have entered. You can also type a path or choose a folder. One that does not exist
+  yet is marked "new folder": Claude Code creates it on first launch, so check it for typos.
 - Paths must be absolute or start with `~`, which the plugin expands to your home directory
   (Claude Code takes the variable as written and does not expand `~` itself).
 
 The settings are IDE-wide and stored in `claudeConfigDir.xml` in the IDE's options directory.
 
-![Settings | Tools | Agent Profile per Repo with a Repo name is row above two URL contains rows, and a default directory](docs/images/settings.png)
+![Settings | Tools | Agent Profile per Repo with a default directory above three exceptions, one of them using a new folder, and the Air setting below](docs/images/settings.png)
 
 ## Sessions in Air
 

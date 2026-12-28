@@ -4,6 +4,16 @@
 
 ## [Unreleased]
 
+### Added
+
+- Config directories can be picked from a list: the `~/.claude*` directories Claude Code has already
+  used, the ones you have entered, or any folder. Typing a path still works, and a directory that
+  does not exist yet is marked as new.
+
+### Changed
+
+- The default directory is now at the top of the settings page, above the rows that override it.
+
 ## [1.2.0] - 2026-12-28
 
 ### Added
